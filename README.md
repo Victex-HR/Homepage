@@ -45,7 +45,10 @@
 │   ├── index.html   공개 화면 · admin/ 관리 화면 (로그인)
 │   └── bot/         수집·엑셀·메일 발송 코드, Supabase 스키마, 설정 안내(README)
 │
+├── 3d/              3D 도면 보기 (로그인 필요 · 설정 안내는 3d/README.md)
+│
 └── tools/
+    ├── step2glb.py      STEP → 3D 보기용 GLB 변환
     ├── mirror.py        현행 사이트 → original/ 복제 스크립트
     ├── silk_svg.py      실크 물결 배경 SVG 생성 (Renewal_3·4·5)
     └── screenshots.js   original / Renewal_1~5 화면 캡처 비교
