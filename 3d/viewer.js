@@ -40,9 +40,12 @@ function disposeModel() {
 }
 
 async function show(buffer) {
-	const gltf = await new GLTFLoader().parseAsync(buffer, "");
+	showModel((await new GLTFLoader().parseAsync(buffer, "")).scene);
+}
+
+function showModel(object) {
 	disposeModel();
-	model = gltf.scene;
+	model = object;
 	scene.add(model);
 	model.updateMatrixWorld(true);
 	const box = new THREE.Box3().setFromObject(model);
