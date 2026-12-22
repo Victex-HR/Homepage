@@ -76,10 +76,13 @@ async function readMesh(buffer, ext, name) {
 }
 
 /* DXF (2D 도면) */
-function readDxf(bytes) {
+function parseDxf(bytes) {
 	const text = decode(bytes);
 	if (text.startsWith("AutoCAD Binary DXF")) throw new Error("binary dxf");
-	const dxf = new DxfParser().parseSync(text);
+	return new DxfParser().parseSync(text);
+}
+
+function drawing(dxf) {
 	const layers = dxf.tables?.layer?.layers || {};
 	const fg = matchMedia("(prefers-color-scheme: dark)").matches ? 0xeeeeee : 0x222222;
 	const paint = c => (c === undefined || c === 0 || c === 0xffffff) ? fg : c;
@@ -258,7 +261,7 @@ function mode(flat) {
 async function openFile(file) {
 	if (!file || busy) return;
 	const ext = file.name.split(".").pop().toLowerCase();
-	if (!TYPES.includes(ext)) {
+	if (!TYPES.includes(ext) && !(ext === "dwg" && readDwg)) {
 		const msg = NATIVE.includes(ext)
 			? `.${ext} 는 CAD 프로그램 전용 형식이라 열 수 없습니다. CAD 에서 3D 는 STEP, 2D 도면은 DXF 로 저장해 주세요.`
 			: `.${ext} 형식은 지원하지 않습니다.`;
@@ -275,8 +278,9 @@ async function openFile(file) {
 	await new Promise(r => setTimeout(r, 50));   // 안내 문구를 먼저 그림
 	try {
 		const buffer = await file.arrayBuffer();
-		if (ext === "dxf") {
-			const d = readDxf(new Uint8Array(buffer));
+		if (ext === "dxf" || ext === "dwg") {
+			const bytes = new Uint8Array(buffer);
+			const d = drawing(ext === "dwg" ? await readDwg(bytes) : parseDxf(bytes));
 			mode(true);
 			showModel(d.group);
 			for (const l of d.labels.slice(0, 3000)) model.add(textPlane(l, d.c));
