@@ -313,7 +313,7 @@ async function openFile(file) {
 async function printView() {
 	if (!model || busy || $("#printBtn").hidden) return;
 	const flat = !controls.enableRotate, ratio = renderer.getPixelRatio();
-	const big = Math.min(4000, renderer.capabilities.maxTextureSize) / Math.max(view.clientWidth, view.clientHeight);
+	const big = Math.min(flat ? 4000 : 2200, renderer.capabilities.maxTextureSize) / Math.max(view.clientWidth, view.clientHeight);
 	renderer.setPixelRatio(Math.max(1, big));
 	draw();
 	const canvas = document.createElement("canvas");
