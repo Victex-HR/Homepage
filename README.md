@@ -50,7 +50,7 @@
 └── tools/
     ├── step2glb.py      STEP → 3D 보기용 GLB 변환
     ├── offline.py       인터넷 없이 여는 3D 보기 HTML 만들기
-    ├── step_viewer.py   STEP 파일을 골라 보는 단일 HTML 만들기
+    ├── cad_viewer.py    CAD 파일(STEP·DXF 등)을 골라 보는 단일 HTML 만들기
     ├── mirror.py        현행 사이트 → original/ 복제 스크립트
     ├── silk_svg.py      실크 물결 배경 SVG 생성 (Renewal_3·4·5)
     └── screenshots.js   original / Renewal_1~5 화면 캡처 비교
