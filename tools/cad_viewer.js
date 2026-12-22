@@ -84,7 +84,7 @@ function parseDxf(bytes) {
 
 function drawing(dxf) {
 	const layers = dxf.tables?.layer?.layers || {};
-	const fg = matchMedia("(prefers-color-scheme: dark)").matches ? 0xeeeeee : 0x222222;
+	const fg = 0x222222;   // 2D 도면은 종이처럼 흰 바탕
 	const paint = c => (c === undefined || c === 0 || c === 0xffffff) ? fg : c;
 	const lines = new Map(), labels = [];
 	let segments = 0;
@@ -255,7 +255,8 @@ function mode(flat) {
 	controls.screenSpacePanning = true;
 	controls.mouseButtons.LEFT = flat ? THREE.MOUSE.PAN : THREE.MOUSE.ROTATE;
 	controls.touches.ONE = flat ? THREE.TOUCH.PAN : THREE.TOUCH.ROTATE;
-	for (const el of $("#bar").children) el.hidden = el.id === "fit" ? !flat : flat;
+	for (const el of $("#bar").children) el.hidden = el.classList.contains("flat") ? !flat : flat;
+	view.style.background = flat ? "#fff" : "";
 }
 
 async function openFile(file) {
@@ -271,7 +272,7 @@ async function openFile(file) {
 	}
 	busy = true;
 	disposeModel();
-	$("#info").hidden = $("#bar").hidden = true;
+	$("#info").hidden = $("#bar").hidden = $("#printBtn").hidden = true;
 	$("#panel").hidden = false;
 	$("#title").textContent = "불러오는 중… (큰 파일은 오래 걸립니다)";
 	$("#msg").textContent = "";
@@ -294,6 +295,7 @@ async function openFile(file) {
 				: await readOcct(new Uint8Array(buffer), ext));
 		}
 		$("#name").textContent = file.name;
+		$("#printBtn").hidden = false;
 	} catch (e) {
 		console.warn(e);
 		occt = null;
@@ -306,6 +308,39 @@ async function openFile(file) {
 	$("#title").textContent = "CAD 파일 열기";
 	busy = false;
 }
+
+/* 인쇄 : 지금 보이는 화면을 큰 해상도로 다시 그려 종이 한 장에 담음 */
+async function printView() {
+	if (!model || busy || $("#printBtn").hidden) return;
+	const flat = !controls.enableRotate, ratio = renderer.getPixelRatio();
+	const big = Math.min(4000, renderer.capabilities.maxTextureSize) / Math.max(view.clientWidth, view.clientHeight);
+	renderer.setPixelRatio(Math.max(1, big));
+	draw();
+	const canvas = document.createElement("canvas");
+	canvas.width = renderer.domElement.width;
+	canvas.height = renderer.domElement.height;
+	const g = canvas.getContext("2d");
+	g.drawImage(renderer.domElement, 0, 0);
+	// 2D 선은 1픽셀이라 종이에서 흐리므로 조금 굵게 겹쳐 그림
+	if (flat) for (const [x, y] of [[1, 0], [0, 1], [1, 1]]) g.drawImage(renderer.domElement, x, y);
+	renderer.setPixelRatio(ratio);
+	draw();
+	if (flat && $("#mono").checked) {
+		g.globalCompositeOperation = "source-in";
+		g.fillRect(0, 0, canvas.width, canvas.height);
+	}
+	const image = $("#sheet img");
+	image.src = canvas.toDataURL("image/png");
+	await image.decode();
+	const info = flat ? "" : " · " + $("#info").dataset.base;
+	$("#sheet p").textContent = `${$("#name").textContent}${info} · 인쇄일 ${new Date().toLocaleDateString("ko-KR")}`;
+	$("#pageStyle").textContent = `@page { size: ${canvas.width >= canvas.height ? "landscape" : "portrait"}; margin: 8mm; }`;
+	print();
+}
+$("#printBtn").addEventListener("click", printView);
+addEventListener("keydown", e => {
+	if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "p") { e.preventDefault(); printView(); }
+});
 
 for (const input of document.querySelectorAll("input[type=file]"))
 	input.addEventListener("change", e => { openFile(e.target.files[0]); e.target.value = ""; });

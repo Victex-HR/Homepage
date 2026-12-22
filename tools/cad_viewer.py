@@ -64,6 +64,7 @@ page = page.replace("VICTEX 3D 도면 보기", "VICTEX CAD 뷰어")
 page = re.sub(r'<script type="importmap">.*?</script>\n', "", page, flags=re.S)
 page = re.sub(r'<select id="models".*?</button>\n',
               '<span id="name"></span>\n\t<button type="button" id="openBtn">파일 열기</button>\n'
+              '\t<button type="button" id="printBtn" hidden>인쇄</button>\n'
               '\t<button type="button" id="licenseBtn">라이선스</button>\n'
               '\t<input type="file" id="again" hidden>\n', page, flags=re.S)
 page = page.replace("불러오는 중…", "CAD 파일 열기")
@@ -75,7 +76,21 @@ if dwg:
     page = page.replace("2D: DXF", "2D: DWG · DXF")
     scripts_dwg = base64.b64encode(open("node_modules/@mlightcad/libredwg-web/wasm/libredwg-web.wasm", "rb").read()).decode()
 page = page.replace('<button type="button" id="showAll">모두 보기</button>\n',
-                    '<button type="button" id="showAll">모두 보기</button>\n\t<button type="button" id="fit" hidden>전체 보기</button>\n')
+                    '<button type="button" id="showAll">모두 보기</button>\n\t<button type="button" id="fit" class="flat" hidden>전체 보기</button>\n\t<label class="flat" hidden><input type="checkbox" id="mono" checked>흑백 인쇄</label>\n')
+
+# 인쇄할 때는 화면 대신 인쇄용 한 장(#sheet)만 보임
+page = page.replace("</style>\n", """	#sheet { display: none; }
+	@media print {
+		:root, body { display: block; height: auto; margin: 0; background: #fff; color: #000; color-scheme: light; }
+		body > :not(#sheet) { display: none !important; }
+		#sheet { display: flex; flex-direction: column; height: 100vh; overflow: hidden; break-inside: avoid; }
+		#sheet img { flex: 1; min-height: 0; width: 100%; object-fit: contain; }
+		#sheet p { margin: 0; font-size: 10pt; }
+	}
+</style>
+<style id="pageStyle"></style>
+""", 1)
+page = page.replace("</body>", '<div id="sheet"><img alt=""><p></p></div>\n</body>')
 
 safe = lambda s: s.replace("</script", "<\\/script")
 wasm = base64.b64encode(open("node_modules/occt-import-js/dist/occt-import-js.wasm", "rb").read()).decode()
