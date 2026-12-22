@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VICTEX PDF 편집기</title>
+<style>
+	:root { --blue: #014099; --text: #222; --muted: #666; --line: #ddd; --bg: #eef1f5; --card: #fff; }
+	@media (prefers-color-scheme: dark) { :root { --blue: #4d8fff; --text: #eee; --muted: #aaa; --line: #333; --bg: #111418; --card: #1b1f24; color-scheme: dark; } }
+	* { box-sizing: border-box; }
+	[hidden] { display: none !important; }
+	body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif; }
+	.bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; background: var(--card); border-bottom: 1px solid var(--line); }
+	.bar strong { font-size: 16px; color: var(--blue); margin-right: auto; }
+	button, select, input, textarea { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+	button { cursor: pointer; }
+	button:hover:enabled, button[aria-pressed="true"] { border-color: var(--blue); color: var(--blue); }
+	button:disabled { opacity: .45; cursor: default; }
+	button.primary:enabled { background: var(--blue); border-color: var(--blue); color: #fff; }
+	label { display: inline-flex; gap: 6px; align-items: center; }
+	#msg { padding: 8px 14px; margin: 0; color: var(--muted); }
+	#empty { margin: 14px; padding: 60px 16px; text-align: center; border: 2px dashed var(--line); border-radius: 12px; color: var(--muted); }
+	#pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; padding: 14px; }
+	.page { display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 8px; background: var(--card); border: 2px solid var(--line); border-radius: 10px; cursor: grab; }
+	.page.sel { border-color: var(--blue); }
+	.page .thumb { height: 190px; display: grid; place-items: center; width: 100%; }
+	.page canvas { max-width: 100%; max-height: 190px; background: #fff; box-shadow: 0 0 3px #0005; }
+	.page small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+	.page button { padding: 2px 8px; font-size: 13px; }
+	dialog { width: 96vw; height: 94vh; max-width: none; max-height: none; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); }
+	dialog[open] { display: flex; flex-direction: column; }
+	#stage { flex: 1; overflow: auto; padding: 14px; text-align: center; }
+	#sheet { position: relative; display: inline-block; box-shadow: 0 0 6px #0006; }
+	#sheet canvas { display: block; }
+	#ink { position: absolute; left: 0; top: 0; touch-action: none; cursor: crosshair; }
+	#textIn { min-width: 220px; vertical-align: middle; }
+</style>
+</head>
+<body>
+<div class="bar">
+	<strong>VICTEX PDF 편집기</strong>
+	<button type="button" id="add" class="primary">파일 추가</button>
+	<input type="file" id="files" accept=".pdf,.png,.jpg,.jpeg" multiple hidden>
+	<button type="button" id="all">전체 선택</button>
+	<button type="button" data-turn="-90" class="need">↺ 왼쪽</button>
+	<button type="button" data-turn="90" class="need">↻ 오른쪽</button>
+	<button type="button" id="del" class="need">삭제</button>
+	<button type="button" id="undo" disabled>되돌리기</button>
+	<button type="button" id="extract" class="need">선택만 저장</button>
+	<button type="button" id="save" class="primary" disabled>PDF 저장</button>
+	<button type="button" id="licenseBtn">라이선스</button>
+</div>
+<p id="msg" role="status"></p>
+<div id="empty">PDF 또는 그림(JPG·PNG) 파일을 끌어다 놓거나 <b>파일 추가</b>를 누르세요.<br>여러 개를 넣으면 순서대로 합쳐집니다. 파일은 이 컴퓨터 밖으로 나가지 않습니다.</div>
+<div id="pages"></div>
+
+<dialog id="editor">
+	<div class="bar">
+		<strong id="pageTitle"></strong>
+		<button type="button" data-tool="text" aria-pressed="true">글자</button>
+		<button type="button" data-tool="box">가리기</button>
+		<button type="button" data-tool="pen">펜</button>
+		<button type="button" data-tool="mark">형광펜</button>
+		<button type="button" data-tool="image">그림·도장</button>
+		<input type="file" id="stamp" accept=".png,.jpg,.jpeg" hidden>
+		<textarea id="textIn" rows="1" placeholder="넣을 글자를 쓰고 페이지를 클릭"></textarea>
+		<label>크기 <input type="number" id="size" value="12" min="4" max="200" style="width:80px"></label>
+		<label>색 <input type="color" id="color" value="#000000" style="width:44px;padding:2px"></label>
+		<button type="button" id="markUndo">지우기(마지막)</button>
+		<button type="button" id="done" class="primary">완료</button>
+	</div>
+	<div id="stage"><div id="sheet"><canvas id="base"></canvas><canvas id="ink"></canvas></div></div>
+</dialog>
+
+<dialog id="license" style="height:auto;max-height:80vh;width:min(720px,92vw);padding:12px">
+	<form method="dialog"><button>닫기</button></form>
+	<pre style="white-space:pre-wrap;font-size:12px"><!--NOTICE--></pre>
+</dialog>
+<!--SCRIPTS-->
+</body>
+</html>
