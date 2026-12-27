@@ -160,6 +160,29 @@ footer { color: var(--muted); font-size: 12.5px; }
 .budget { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--muted); }
 .budget input { width: 110px; font-family: var(--mono); }
 .filters select.on, .budget input.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.tl { margin: 4px 0 14px; width: 0; min-width: 100%; }
+.tl-legend { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; font-size: 12px; }
+.tl-legend span { padding: 2px 8px; border-radius: 4px; background: var(--muted); color: var(--surface); }
+.tl-legend span.on { background: var(--accent); }
+.tl-legend small { color: var(--muted); margin-left: 6px; }
+.tl-row { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.tl-card { flex: 1 0 104px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); overflow: hidden; }
+.tl-h { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; font-weight: 700; font-size: 13px; background: var(--muted); color: var(--surface); }
+.tl-card.on { border-color: var(--accent); }
+.tl-card.on .tl-h { background: var(--accent); }
+.tl-n { background: var(--danger); color: #fff; border-radius: 999px; min-width: 18px; height: 18px; font-size: 11px; display: grid; place-items: center; padding: 0 5px; }
+.tl-f { padding: 5px 8px; font-size: 12px; border-top: 1px dashed var(--line); }
+.tl-f:first-of-type { border-top: 0; }
+.tl-f span { display: block; color: var(--fg); }
+.tl-f em { font-style: normal; font-family: var(--mono); color: var(--muted); word-break: break-all; }
+.tl-arr { flex: 0 0 auto; font-style: normal; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); color: var(--surface); display: grid; place-items: center; font-size: 13px; }
+.tl-t { margin: 12px 0 6px; font-size: 13px; }
+.tl-bd { width: 100%; border-collapse: collapse; font-size: 12px; }
+.tl-bd th, .tl-bd td { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.tl-bd .n { text-align: right; font-family: var(--mono); }
+.tl-note { margin: 0; font-size: 12px; color: var(--muted); }
+.chip.st { background: var(--chip); color: var(--fg); font-weight: 600; }
+.chip.st.new, .tab .n.new { background: var(--warn-soft); color: var(--warn); padding: 1px 6px; border-radius: 999px; }
 .chip.pre { background: var(--accent-soft); color: var(--accent); border-color: transparent; font-weight: 600; }
 td.m { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 td.t { white-space: nowrap; font-family: var(--mono); font-size: 12.5px; color: var(--muted); }
@@ -173,7 +196,7 @@ td.t { white-space: nowrap; font-family: var(--mono); font-size: 12.5px; color: 
       <div class="sub" id="gen">불러오는 중…</div>
     </div>
     <div class="head-actions">
-      <button class="btn" type="button" id="refresh" title="최신 수집 결과를 다시 불러옵니다">
+      <button class="btn" type="button" id="refresh" title="나라장터에서 지금까지의 공고를 새로 받아옵니다">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>갱신</button>
       <button class="btn primary" type="button" id="excel">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>엑셀 다운로드</button>
@@ -183,7 +206,7 @@ td.t { white-space: nowrap; font-family: var(--mono); font-size: 12.5px; color: 
   <section class="period" aria-label="기간">
     <span class="lbl">공고일</span>
     <div class="seg" id="quick">
-      <button type="button" data-q="1" aria-pressed="true">갱신일</button>
+      <button type="button" data-q="24h" aria-pressed="true">최근 24시간</button>
       <button type="button" data-q="7" aria-pressed="false">최근 7일</button>
       <button type="button" data-q="30" aria-pressed="false">최근 30일</button>
       <button type="button" data-q="all" aria-pressed="false">전체</button>
@@ -261,7 +284,7 @@ const PAGE = 300;   // 표에 한 번에 그리는 행 수
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const today = new Date(); today.setHours(0, 0, 0, 0);
-let META, CRIT, DAYDATA = {}, ROWS = [], LIST = [], RECS = [], shown = PAGE, quick = "1", bust = "";
+let META, CRIT, DAYDATA = {}, ROWS = [], LIST = [], RECS = [], shown = PAGE, quick = "24h", bust = "";
 
 /* ---------- 점수 (nara_bids.py 의 score 와 같은 규칙) ---------- */
 const isAlpha = c => /[a-z]/.test(c), isAlnum = c => /[a-z0-9가-힣]/.test(c), isAscii = s => /^[\x00-\x7f]*$/.test(s);
@@ -339,6 +362,10 @@ function fillSelect(sel, values) {
 /* ---------- 데이터 ---------- */
 const dates = () => META.days.filter(d => d.total > 0).map(d => d.date);   // 공고가 있는 날, 최신순
 let PREDATA = {};
+// 사전규격: 제목은 나라장터 상세 화면으로, '규격서 ↓'는 첫 파일 내려받기로 (예전 데이터는 공고 링크 자리에 파일 주소가 있었음)
+const PRE_PAGE = no => `https://www.g2b.go.kr/link/PRVA004_02/single/?bfSpecRegNo=${encodeURIComponent(no || "")}`;
+const pageUrl = b => b.pre ? PRE_PAGE(b.bidNtceNo) : b.bidNtceUrl;
+const specUrl = b => b.pre ? (b.specUrl ?? (/PRVA004/.test(b.bidNtceUrl || "") ? "" : b.bidNtceUrl)) : "";
 async function fetchPre(date) {
   if (!PREDATA[date]) {
     PREDATA[date] = [];
@@ -360,12 +387,18 @@ function periodDates() {
   const f = $("#from").value, t = $("#to").value;
   return dates().filter(d => (!f || d >= f) && (!t || d <= t));
 }
+const cutoff24h = () => new Date(Date.now() + 9 * 3600e3 - 24 * 3600e3).toISOString().slice(0, 16).replace("T", " ");   // "YYYY-MM-DD HH:MM" 한국시간
 function setQuick(q) {
   quick = q;
   $$("#quick button").forEach(b => b.setAttribute("aria-pressed", b.dataset.q === q));
   const ds = dates(); if (!ds.length) return;
+  if (q === "24h") {   // 지금(한국시간)부터 24시간 전까지. 날짜는 그 이틀치를 읽고 시각으로 거름
+    const since = cutoff24h().slice(0, 10);
+    $("#to").value = ds[0]; $("#from").value = since < ds[0] ? since : ds[0];
+    return;
+  }
   const n = q === "all" ? ds.length : Math.min(+q, ds.length);
-  // '갱신일'과 '최근 N일'은 공고가 있는 날 기준 (주말·휴일 건너뜀)
+  // '최근 N일'은 공고가 있는 날 기준 (주말·휴일 건너뜀)
   $("#to").value = ds[0]; $("#from").value = ds[n - 1];
 }
 async function loadPeriod() {
@@ -373,8 +406,9 @@ async function loadPeriod() {
   $("#tbody").innerHTML = `<tr><td colspan="10" class="empty">불러오는 중…</td></tr>`;
   await Promise.all([...ds.map(fetchDay), ...ds.map(fetchPre)]);
   ROWS = [];
-  const seen = new Map();
+  const seen = new Map(), cut = quick === "24h" ? cutoff24h() : "";
   for (const d of ds) for (const b of [...(DAYDATA[d] || []), ...(PREDATA[d] || [])]) {
+    if (cut && stamp(b) < cut) continue;
     const r = score(b, CRIT, new Date(d + "T00:00:00"));
     const row = { ...b, score: r ? r.score : null, why: r ? r.why : [], groups: r ? r.groups : [] };
     ROWS.push(row);
@@ -388,7 +422,8 @@ async function loadPeriod() {
   RECS = [...seen.values()].sort((a, b) => b.score - a.score || (a.bidClseDate || "9").localeCompare(b.bidClseDate || "9"));
   fillFilters();
   const f = $("#from").value, t = $("#to").value;
-  $("#avail").textContent = ds.length ? `${f === t ? f : f + " ~ " + t} · 공고가 있는 날 ${ds.length}일` : "선택한 기간에 수집된 공고가 없습니다";
+  $("#avail").textContent = cut ? `${cut} 이후 24시간 · 공고 ${ROWS.length.toLocaleString()}건`
+    : ds.length ? `${f === t ? f : f + " ~ " + t} · 공고가 있는 날 ${ds.length}일` : "선택한 기간에 수집된 공고가 없습니다";
   shown = PAGE; renderStats(); renderTable(); renderRecs(); renderTabs();
 }
 
@@ -451,31 +486,93 @@ function loadFilters() {
 
 /* ---------- 요약 ---------- */
 function renderStats() {
-  const recBid = ROWS.filter(b => !b.pre && b.score != null).length, recPre = ROWS.filter(b => b.pre && b.score != null).length;
+  // 추천 공고 탭과 같은 기준: 같은 공고의 정정 차수는 최신 하나만 센다
+  const recBid = RECS.filter(b => !b.pre).length, recPre = RECS.filter(b => b.pre).length;
   const hot = RECS.filter(b => b.open && dleft(b.bidClseDate) <= 3).length;
   $("#stats").innerHTML = [
     [ROWS.length.toLocaleString(), "기간 내 공고", ""],
     [recBid.toLocaleString(), "추천 기준 통과 (입찰)", "rec"],
     [recPre.toLocaleString(), "추천 기준 통과 (사전규격)", "rec"],
     [hot, "3일 안에 마감되는 추천", "hot"],
-    [Object.keys(SAVED).length.toLocaleString(), "보관 중 (내가 보관한 공고)", ""],
+    [Object.keys(SAVED).length.toLocaleString(), SAVED_SB ? "보관 중 (보관함, 함께 씀)" : "보관 중 (내가 보관한 공고)", ""],
   ].map(([v, l, c]) => `<div class="stat ${c && "is-" + c}"><b>${v}</b><span>${l}</span></div>`).join("");
   const by = {}; ROWS.forEach(b => { const k = b.bsnsDivNm || "기타"; by[k] = (by[k] || 0) + 1; });
   $("#typesum").innerHTML = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) =>
     `<span><i class="sw" style="background:${TYPE_COLOR[k] || "var(--muted)"}"></i>${esc(k)} <b>${v.toLocaleString()}</b></span>`).join("");
 }
 
-/* ---------- 보관함 (이 브라우저에 저장) ---------- */
+/* ---------- 보관함 ----------
+   Supabase 가 연결돼 있으면 보관함을 서버(saved_bids)에 두어 모두가 함께 쓰고, 수집 봇이 상태 변화를 찾아 알린다.
+   연결이 없으면 예전처럼 이 브라우저에만 저장한다. */
 const keyOf = b => (b.pre ? "P:" : "B:") + b.bidNtceNo + "-" + b.bidNtceOrd;
-let SAVED = {};
+let SAVED = {}, SAVED_SB = false, SEEN = {};
 try { SAVED = JSON.parse(localStorage.getItem("naraSaved") || "{}"); } catch (e) {}
+try { SEEN = JSON.parse(localStorage.getItem("naraSeen") || "{}"); } catch (e) {}
 const isSaved = b => !!SAVED[keyOf(b)];
-function toggleSave(b) {
-  const k = keyOf(b);
-  if (SAVED[k]) delete SAVED[k];
-  else { const { why, groups, score, open, ...rest } = b; SAVED[k] = { ...rest, savedAt: new Date().toISOString() }; }
-  try { localStorage.setItem("naraSaved", JSON.stringify(SAVED)); } catch (e) { toast("이 브라우저에서는 보관을 저장할 수 없습니다."); }
-  renderStats(); renderTabs();
+const saveLocal = () => { try { localStorage.setItem("naraSaved", JSON.stringify(SAVED)); } catch (e) { if (!SAVED_SB) toast("이 브라우저에서는 보관을 저장할 수 없습니다."); } };
+const slimSaved = b => { const { why, groups, score, open, st, tl, ...rest } = b; return rest; };
+// 진행 단계 (나라장터 '진행사항' 순서). 수집 봇이 만든 timeline 이 없으면 공고 내용으로 아는 만큼만 채운다.
+function steps(b) {
+  if (b.tl?.steps) return b.tl.steps;
+  const passed = b.opengDate && new Date(`${b.opengDate}T${b.opengTm || "00:00"}:00+09:00`) <= new Date();
+  const no = b.pre ? "" : b.bidNtceNo;
+  return [
+    { name: "발주계획", f: [["발주계획번호"], ["발주일자"]] }, { name: "요청접수", f: [["요청접수번호"], ["접수처리일자"]] },
+    { name: "사전규격", done: !!b.pre, f: [["사전규격번호", b.pre ? b.bidNtceNo : ""], ["규격공개일자", b.pre ? b.bidNtceDate : ""]] },
+    { name: "입찰공고", done: !b.pre, n: b.pre ? 0 : 1, f: [["입찰공고번호", no], ["공고게시일자", b.pre ? "" : b.bidNtceDate]] },
+    { name: "개찰", done: !!passed, n: passed ? 1 : 0, f: [["입찰공고번호", no], ["개찰일자", b.pre ? "" : b.opengDate]] },
+    { name: "계약", f: [["계약번호"], ["최초계약일자"]] }, { name: "검사검수", f: [["통합검수번호"], ["검수일자"]] },
+    { name: "대금지급", f: [["통합지급번호"], ["지급요청일자"]] }];
+}
+function timelineHtml(b) {
+  const st = steps(b), bd = b.tl?.bidders || [];
+  const cards = st.map((s, i) => `${i ? `<i class="tl-arr" aria-hidden="true">›</i>` : ""}<div class="tl-card ${s.done ? "on" : ""}">
+      <div class="tl-h">${esc(s.name)}${s.n > 1 ? `<b class="tl-n">${s.n}</b>` : ""}</div>
+      ${s.f.map(([k, v]) => `<div class="tl-f"><span>${esc(k)}</span><em>${esc(v || "없음")}</em></div>`).join("")}</div>`).join("");
+  const table = bd.length ? `<table class="tl-bd"><thead><tr><th>순위</th><th>업체명</th><th>대표</th><th class="n">투찰금액</th><th class="n">투찰률(%)</th><th>비고</th></tr></thead><tbody>${
+    bd.map(r => `<tr><td>${esc(r.rank)}</td><td>${esc(r.name)}</td><td>${esc(r.ceo)}</td><td class="n">${r.amt ? Number(r.amt).toLocaleString() : ""}</td><td class="n">${esc(r.rate)}</td><td>${esc(r.note)}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="tl-note">${st[4]?.done ? "입찰 참여 업체는 낙찰정보서비스 연결 뒤에 보입니다." : "입찰 참여 업체는 개찰 뒤에 보입니다."}</p>`;
+  return `<div class="tl"><div class="tl-legend"><span class="on">진행</span><span>미진행</span>${b.tl?.at ? `<small>${esc(b.tl.at.slice(0, 16).replace("T", " "))} 확인</small>` : ""}</div>
+    <div class="tl-row">${cards}</div><h4 class="tl-t">입찰 참여 업체${bd.length ? ` ${bd.length}곳` : ""}</h4>${table}</div>`;
+}
+const isNew = b => b.st?.at && SEEN[keyOf(b)] !== b.st.at;
+async function loadSaved() {
+  let rows;
+  try { rows = await sbRest("saved_bids?select=key,item,stage,stage_note,stage_at,timeline,created_at&order=created_at.desc"); } catch (e) { return; }
+  if (!rows) return;
+  const local = SAVED, server = {};
+  for (const r of rows) server[r.key] = { ...r.item, savedAt: r.created_at, tl: r.timeline, st: r.stage ? { stage: r.stage, note: r.stage_note, at: r.stage_at } : null };
+  // 이 브라우저에만 있던 보관 공고는 서버로 옮긴다
+  const move = Object.entries(local).filter(([k]) => !server[k]);
+  if (move.length) {
+    try {
+      await sbRest("saved_bids?on_conflict=key", { method: "POST", prefer: "resolution=ignore-duplicates,return=minimal",
+        body: JSON.stringify(move.map(([k, b]) => ({ key: k, kind: b.pre ? "pre" : "bid", item: slimSaved(b) }))) });
+      move.forEach(([k, b]) => server[k] = b);
+    } catch (e) { return; }
+  }
+  SAVED = server; SAVED_SB = true; saveLocal();
+}
+async function toggleSave(b) {
+  const k = keyOf(b), had = !!SAVED[k];
+  if (had) delete SAVED[k];
+  else SAVED[k] = { ...slimSaved(b), savedAt: new Date().toISOString() };
+  saveLocal(); renderStats(); renderTabs();
+  if (!SAVED_SB) return;
+  try {
+    if (had) await sbRest(`saved_bids?key=eq.${encodeURIComponent(k)}`, { method: "DELETE", prefer: "return=minimal" });
+    else await sbRest("saved_bids?on_conflict=key", { method: "POST", prefer: "resolution=ignore-duplicates,return=minimal",
+      body: JSON.stringify({ key: k, kind: b.pre ? "pre" : "bid", item: slimSaved(b) }) });
+  } catch (e) {
+    if (had) SAVED[k] = b; else delete SAVED[k];
+    saveLocal(); renderStats(); renderTabs(); if (VIEW === "saved") renderTable();
+    toast("보관함을 저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.");
+  }
+}
+const stChip = b => b.st ? ` <span class="chip st${isNew(b) ? " new" : ""}" title="${esc((b.st.note || "") + " · " + (b.st.at || "").slice(0, 16).replace("T", " "))}">${isNew(b) ? "변경 · " : ""}${esc(b.st.stage)}</span>` : "";
+function markSeen() {
+  let n = 0; for (const b of Object.values(SAVED)) if (isNew(b)) { SEEN[keyOf(b)] = b.st.at; n++; }
+  if (n) { try { localStorage.setItem("naraSeen", JSON.stringify(SEEN)); } catch (e) {} }
 }
 const starBtn = b => `<button class="star ${isSaved(b) ? "on" : ""}" type="button" data-k="${esc(keyOf(b))}" title="${isSaved(b) ? "보관 해제" : "보관"}" aria-label="보관">${isSaved(b) ? "★" : "☆"}</button>`;
 function savedRows() {   // 보관한 공고는 기간과 상관없이 보여 주고, 점수는 지금 기준으로 다시 매김
@@ -486,8 +583,10 @@ const viewRows = () => VIEW === "saved" ? savedRows() : VIEW === "bid" ? ROWS.fi
 function renderTabs() {
   const n = { list: ROWS.length, rec: RECS.length, bid: ROWS.filter(b => !b.pre).length, pre: ROWS.filter(b => b.pre).length, saved: Object.keys(SAVED).length };
   for (const [id, v] of Object.entries(n)) {
-    const t = $("#tab-" + id); t.querySelector(".n")?.remove(); t.insertAdjacentHTML("beforeend", `<span class="n">${v.toLocaleString()}</span>`);
+    const t = $("#tab-" + id); t.querySelectorAll(".n").forEach(x => x.remove()); t.insertAdjacentHTML("beforeend", `<span class="n">${v.toLocaleString()}</span>`);
   }
+  const ch = Object.values(SAVED).filter(isNew).length;
+  if (ch) $("#tab-saved").insertAdjacentHTML("beforeend", `<span class="n new" title="상태가 바뀐 보관 공고">변경 ${ch}</span>`);
 }
 function onStar(e) {
   const btn = e.target.closest(".star"); if (!btn) return false;
@@ -515,14 +614,13 @@ function renderTable() {
       <td>${starBtn(b)}</td>
       <td>${b.score != null ? `<span class="sc">${b.score}</span>` : ""}</td>
       <td class="t">${esc((b.bidNtceDate || "").slice(5))} ${esc(b.bidNtceBgn)}</td>
-      <td>${esc(b.bidNtceNm)}${b.bidNtceSttusNm && b.bidNtceSttusNm !== "일반공고" ? ` <span class="chip">${esc(b.bidNtceSttusNm)}</span>` : ""}</td>
+      <td>${esc(b.bidNtceNm)}${b.bidNtceSttusNm && b.bidNtceSttusNm !== "일반공고" ? ` <span class="chip">${esc(b.bidNtceSttusNm)}</span>` : ""}${VIEW === "saved" ? stChip(b) : ""}</td>
       <td style="white-space:nowrap">${b.pre ? `<span class="chip pre">사전규격</span><br>` : ""}${esc(b.bsnsDivNm)}</td>
       <td>${esc(b.ntceInsttNm)}</td>
       <td class="n">${won(b.asignBdgtAmt)}</td>
       <td class="m">${b.pre ? "의견 등록 마감" : `${esc(b.cntrctCnclsMthdNm)}<br>${esc(b.bidwinrDcsnMthdNm)}`}</td>
       <td class="d">${esc((b.bidClseDate || "").slice(5))} ${esc(b.bidClseTm)}</td>
-      <td>${b.pre ? (b.bidNtceUrl ? `<a class="out" href="${esc(b.bidNtceUrl)}" target="_blank" rel="noopener" title="규격서 첫 파일 내려받기">규격서 ↓</a>` : "")
-        : `<a class="out" href="${esc(b.bidNtceUrl)}" target="_blank" rel="noopener">공고 ↗</a>`}</td>
+      <td style="white-space:nowrap"><a class="out" href="${esc(pageUrl(b))}" target="_blank" rel="noopener">공고 ↗</a>${specUrl(b) ? `<br><a class="out" href="${esc(specUrl(b))}" target="_blank" rel="noopener" title="규격서 첫 파일 내려받기">규격서 ↓</a>` : ""}</td>
     </tr>`).join("") : `<tr><td colspan="10" class="empty">${VIEW === "saved" && !Object.keys(SAVED).length ? "보관한 공고가 없습니다. 목록에서 ☆를 눌러 보관하세요." : "조건에 맞는 공고가 없습니다."}</td></tr>`;
   const rest = LIST.length - shown;
   $("#more").hidden = rest <= 0;
@@ -543,7 +641,8 @@ function onRowClick(e) {
     ["개찰", `${b.opengDate} ${b.opengTm}`], ["지역제한", b.rgnLmtYn === "Y" ? (b.prtcptPsblRgnNm || "있음") : "없음"],
     ["업종제한", b.indstrytyLmtYn === "Y" ? (b.bidprcPsblIndstrytyNm || "있음") : "없음"],
     ["판정", (b.why || []).map(w => (w.g ? w.g + ": " : "") + w.t).join(" / ") || "기준에 맞는 키워드 없음"]];
-  tr.insertAdjacentHTML("afterend", `<tr class="detail"><td colspan="10"><dl class="dl">${f.map(([k, v]) =>
+  if (b.st) f.unshift(["보관함 상태", `${b.st.stage}${b.st.note ? " · " + b.st.note : ""} (${(b.st.at || "").slice(0, 16).replace("T", " ")})`]);
+  tr.insertAdjacentHTML("afterend", `<tr class="detail"><td colspan="10">${VIEW === "saved" ? timelineHtml(b) : ""}<dl class="dl">${f.map(([k, v]) =>
     `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></td></tr>`);
 }
 
@@ -558,7 +657,7 @@ function renderRecs() {
   $("#recs").innerHTML = list.length ? list.slice(0, 300).map(b => `
     <article class="rec">
       <div class="score">${b.score}</div>
-      <h3>${starBtn(b)}${b.pre ? `<span class="chip pre">사전규격</span> ` : ""}<a href="${esc(b.bidNtceUrl)}" target="_blank" rel="noopener">${esc(b.bidNtceNm)}</a></h3>
+      <h3>${starBtn(b)}${b.pre ? `<span class="chip pre">사전규격</span> ` : ""}<a href="${esc(pageUrl(b))}" target="_blank" rel="noopener">${esc(b.bidNtceNm)}</a></h3>
       ${ddayHtml(b)}
       <div class="meta">
         <span class="chip t" style="color:${TYPE_COLOR[b.bsnsDivNm] || "var(--muted)"}">${esc(b.bsnsDivNm)}</span>
@@ -567,7 +666,8 @@ function renderRecs() {
         ${b.pre ? "" : `<span>${esc(b.cntrctCnclsMthdNm)} · ${esc(b.bidwinrDcsnMthdNm)}</span>`}
         <span>${b.pre ? "의견 마감" : "마감"} <span class="num">${esc(b.bidClseDate)} ${esc(b.bidClseTm)}</span></span>
         <span>공고 <span class="num">${esc(b.bidNtceDate)} ${esc(b.bidNtceBgn)}</span></span>
-        ${b.bidNtceUrl ? `<a class="out" href="${esc(b.bidNtceUrl)}" target="_blank" rel="noopener">${b.pre ? "규격서 ↓" : "나라장터 공고 보기 ↗"}</a>` : ""}
+        <a class="out" href="${esc(pageUrl(b))}" target="_blank" rel="noopener">나라장터 ${b.pre ? "사전규격" : "공고"} 보기 ↗</a>
+        ${specUrl(b) ? `<a class="out" href="${esc(specUrl(b))}" target="_blank" rel="noopener">규격서 ↓</a>` : ""}
       </div>
       <div class="why">${whyChips(b.why)}</div>
     </article>`).join("") : `<div class="empty">이 기간에 조건에 맞는 추천 공고가 없습니다. 기간을 넓혀 보세요.</div>`;
@@ -606,7 +706,7 @@ const XCOLS = [
   ["계약방법", 14, b => b.cntrctCnclsMthdNm], ["낙찰방법", 18, b => b.bidwinrDcsnMthdNm],
   ["지역제한", 18, b => b.rgnLmtYn === "Y" ? (b.prtcptPsblRgnNm || "있음") : ""], ["업종제한", 30, b => b.indstrytyLmtYn === "Y" ? (b.bidprcPsblIndstrytyNm || "있음") : ""],
   ["추천 사유", 40, b => (b.why || []).map(w => (w.g ? w.g + ": " : "") + w.t).join(" / ")],
-  ["공고번호", 18, b => `${b.bidNtceNo}-${b.bidNtceOrd}`], ["공고 보기", 10, b => b.bidNtceUrl ? "공고 보기" : ""],
+  ["공고번호", 18, b => `${b.bidNtceNo}-${b.bidNtceOrd}`], ["공고 보기", 10, b => pageUrl(b) ? "공고 보기" : ""],
 ];
 function sheetXml(rows) {
   const last = colName(XCOLS.length - 1), cell = (r, c, v, num, st) => {
@@ -615,14 +715,14 @@ function sheetXml(rows) {
     return num && typeof v === "number" ? `<c r="${ref}" s="${num === 2 ? 2 : 0}"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"${st ? ` s="${st}"` : ""}><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
   };
   const head = `<row r="1">${XCOLS.map(([h], c) => cell(1, c, h, 0, 1)).join("")}</row>`;
-  const body = rows.map((b, i) => `<row r="${i + 2}">${XCOLS.map(([, , f, num], c) => cell(i + 2, c, f(b), num, c === XCOLS.length - 1 && b.bidNtceUrl ? 3 : 0)).join("")}</row>`).join("");
-  const links = rows.map((b, i) => b.bidNtceUrl ? `<hyperlink ref="${last}${i + 2}" r:id="h${i}"/>` : "").join("");
+  const body = rows.map((b, i) => `<row r="${i + 2}">${XCOLS.map(([, , f, num], c) => cell(i + 2, c, f(b), num, c === XCOLS.length - 1 && pageUrl(b) ? 3 : 0)).join("")}</row>`).join("");
+  const links = rows.map((b, i) => pageUrl(b) ? `<hyperlink ref="${last}${i + 2}" r:id="h${i}"/>` : "").join("");
   const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`
     + `<sheetViews><sheetView workbookViewId="0"><pane xSplit="0" ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
     + `<cols>${XCOLS.map(([, w], c) => `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>`
     + `<sheetData>${head}${body}</sheetData><autoFilter ref="A1:${last}${rows.length + 1}"/>${links ? `<hyperlinks>${links}</hyperlinks>` : ""}</worksheet>`;
   const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`
-    + rows.map((b, i) => b.bidNtceUrl ? `<Relationship Id="h${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${xe(b.bidNtceUrl)}" TargetMode="External"/>` : "").join("") + `</Relationships>`;
+    + rows.map((b, i) => pageUrl(b) ? `<Relationship Id="h${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${xe(pageUrl(b))}" TargetMode="External"/>` : "").join("") + `</Relationships>`;
   return [xml, rels];
 }
 function makeXlsx(sheets) {
@@ -655,48 +755,53 @@ let tt; function toast(t) { const el = $("#toast"); el.textContent = t; el.hidde
 async function loadMeta() {
   META = await (await fetch(DATA_BASE + "index.json" + bust, { cache: "no-cache" })).json();
   CRIT = META.criteria || {};
-  $("#gen").textContent = `마지막 수집 ${META.generated.replace("T", " ")} · 새 공고는 15분마다 자동 수집`;
+  $("#gen").textContent = `마지막 수집 ${META.generated.replace("T", " ")}` + (COLLECT_TIMES ? ` · 매일 ${COLLECT_TIMES} 자동 수집` : "");
   const ds = dates();
   ["#from", "#to"].forEach(s => { $(s).min = ds[ds.length - 1] || ""; $(s).max = ds[0] || ""; });
   const kw = (CRIT.keyword_groups || []).map(g => g.name).join(", ");
   $("#foot").textContent = `데이터: 조달청 나라장터 공공데이터개방표준서비스 (입찰공고정보), 사전규격정보서비스 · 추천 기준: ${kw}${(CRIT.agencies || []).length ? ", 발주처 " + CRIT.agencies.length + "곳" : ""}`;
 }
-// 갱신: 저장된 수집 결과를 다시 읽고, 실시간 조회 함수가 있으면 지금 시각까지 나라장터에서 바로 받아 합친다.
-async function liveFetch() {
-  let cfg; try { cfg = await (await fetch(DATA_BASE + "admin-config.json" + bust, { cache: "no-cache" })).json(); } catch (e) { return null; }
-  if (!cfg?.supabaseUrl || !cfg?.supabaseAnonKey) return null;
-  const url = cfg.supabaseUrl.replace(/\/$/, ""), anon = cfg.supabaseAnonKey;
-  const kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
-  const day = await fetchDay(kst);
-  const since = day.reduce((m, b) => { const t = `${b.bidNtceDate} ${b.bidNtceBgn}`; return t > m ? t : m; }, "");
-  const r = await fetch(`${url}/functions/v1/nara-live?since=${encodeURIComponent(since)}`,
-    { headers: { Authorization: "Bearer " + anon, apikey: anon }, signal: AbortSignal.timeout(90000) });
-  const res = await r.json();
-  if (!r.ok || res.error) throw new Error(res.error || r.status);
-  const have = new Set(day.map(b => b.bidNtceNo + "-" + b.bidNtceOrd));
-  const fresh = res.items.filter(b => b.bidNtceDate === res.date && !have.has(b.bidNtceNo + "-" + b.bidNtceOrd));
-  DAYDATA[res.date] = [...day, ...fresh];
-  let d = META.days.find(x => x.date === res.date);
-  if (!d) { d = { date: res.date, total: 0 }; META.days.unshift(d); META.days.sort((a, b) => b.date.localeCompare(a.date)); }
-  d.total = DAYDATA[res.date].length;
-  ["#from", "#to"].forEach(s => $(s).max = dates()[0]);
-  $("#gen").textContent = `나라장터 실시간 조회 ${res.fetched_at} · 오늘 공고 ${d.total.toLocaleString()}건`;
-  return { added: fresh.length, at: res.fetched_at };
+// 갱신: Supabase 에 수집 실행을 요청하고(5분에 한 번까지), 새 수집 결과가 올라올 때까지 기다렸다가 다시 읽는다.
+let SBCFG = null, COLLECT_TIMES = "";
+async function sbCfg() {
+  if (SBCFG) return SBCFG;
+  try { const c = await (await fetch(DATA_BASE + "admin-config.json" + bust, { cache: "no-cache" })).json();
+    if (c?.supabaseUrl && c?.supabaseAnonKey) SBCFG = { url: c.supabaseUrl.replace(/\/$/, ""), anon: c.supabaseAnonKey }; } catch (e) {}
+  return SBCFG;
 }
+async function sbRest(path, opt = {}) {
+  const c = await sbCfg(); if (!c) return null;
+  const { prefer, ...rest } = opt;
+  const r = await fetch(`${c.url}/rest/v1/${path}`, { ...rest, headers: { apikey: c.anon, Authorization: "Bearer " + c.anon, "Content-Type": "application/json", ...(prefer ? { Prefer: prefer } : {}) } });
+  if (!r.ok) throw new Error(r.status);
+  const t = await r.text(); return t ? JSON.parse(t) : true;
+}
+async function loadCollectTimes() {
+  try { const rows = await sbRest("settings?select=value&key=eq.collect_times");
+    COLLECT_TIMES = (rows?.[0]?.value || []).slice().sort().join("·"); } catch (e) {}
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function refresh() {
   const btn = $("#refresh"), before = META?.generated;
-  btn.disabled = true; btn.classList.add("spin"); toast("나라장터에서 지금까지의 공고를 받아오는 중입니다…");
+  btn.disabled = true; btn.classList.add("spin");
   try {
-    bust = "?t=" + Date.now(); DAYDATA = {}; PREDATA = {};
-    await loadMeta();
-    let live = null, liveErr = false;
-    try { live = await liveFetch(); } catch (e) { liveErr = true; }
+    let req = null;
+    try { req = await sbRest("rpc/request_collect", { method: "POST", body: "{}" }); } catch (e) { req = "error"; }
+    if (req === "started" || req === "recent") {
+      toast(req === "started" ? "나라장터에서 새 공고를 받는 중입니다. 2~3분 정도 걸립니다…" : "방금 수집을 시작했습니다. 끝나면 바로 보여 드립니다…");
+      for (let i = 0; i < 24; i++) {   // 최대 6분
+        await sleep(15000);
+        bust = "?t=" + Date.now();
+        await loadMeta();
+        if (META.generated !== before) break;
+      }
+    } else { bust = "?t=" + Date.now(); await loadMeta(); }
+    DAYDATA = {}; PREDATA = {};
     if (quick) setQuick(quick);
     await loadPeriod();
-    toast(live ? `${live.at} 기준으로 갱신했습니다. 새 공고 ${live.added.toLocaleString()}건.`
-      : liveErr ? "나라장터 실시간 조회에 실패해 마지막 자동 수집 결과를 보여 드립니다."
-      : META.generated !== before ? `새 수집 결과(${META.generated.replace("T", " ")})를 불러왔습니다.`
-      : "이미 최신입니다. 실시간 조회는 관리자 설정 뒤에 쓸 수 있습니다.");
+    toast(META.generated !== before ? `새 수집 결과(${META.generated.replace("T", " ")})를 불러왔습니다.`
+      : req === "error" ? "수집을 요청하지 못해 마지막 수집 결과를 보여 드립니다."
+      : req ? "수집이 아직 끝나지 않았습니다. 잠시 뒤 다시 눌러 주세요." : "마지막 수집 결과를 다시 불러왔습니다.");
   } catch (e) { toast("불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요."); }
   finally { btn.disabled = false; btn.classList.remove("spin"); }
 }
@@ -707,15 +812,17 @@ function setTab(name) {
   $("#p-rec").hidden = name !== "rec"; $("#p-list").hidden = name === "rec";
   if (name !== "rec") { VIEW = $("#tab-" + name).dataset.view; shown = PAGE; $$("tr.detail").forEach(x => x.remove()); renderTable(); }
   $("#avail").style.opacity = name === "saved" ? .4 : 1;
+  if (name === "saved") { markSeen(); renderTabs(); }   // 이번에 보여 준 '변경' 표시는 다음부터 지움
 }
 async function init() {
+  await Promise.all([loadCollectTimes(), loadSaved()]);
   try { await loadMeta(); }
   catch (e) {
     $("#gen").textContent = "";
     $("#stats").outerHTML = `<div class="empty">아직 수집된 데이터가 없습니다. 첫 자동 수집 뒤에 다시 열어 주세요.</div>`;
     return;
   }
-  setQuick("1");
+  setQuick("24h");
   ["#dq", "#dsort"].forEach(s => $(s).addEventListener("input", () => { shown = PAGE; renderTable(); }));
   ["#rq", "#ropen", "#rsoon"].forEach(s => $(s).addEventListener("input", renderRecs));
   const onFilter = () => { markFilters(); shown = PAGE; renderTable(); renderRecs(); saveFilters(); };
